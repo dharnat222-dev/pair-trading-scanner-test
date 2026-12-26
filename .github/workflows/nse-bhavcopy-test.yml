@@ -1,0 +1,36 @@
+name: NSE F&O Bhavcopy Download Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "nse_bhavcopy_test.py"
+      - ".github/workflows/nse-bhavcopy-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  nse-bhavcopy-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pandas requests
+      - name: Test NSE connectivity and download F&O Bhavcopy
+        run: python nse_bhavcopy_test.py
+      - name: Upload downloaded test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-bhavcopy-test-output
+          path: nse_bhavcopy_test_output/
+          if-no-files-found: ignore
+          retention-days: 3
