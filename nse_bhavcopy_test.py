@@ -78,10 +78,18 @@ def main() -> int:
         print("RESULT: FILE_DOWNLOADED_BUT_SCHEMA_UNRECOGNIZED; missing:", missing)
         return 2
 
-    fut = df[df["FinInstrmTp"].astype(str).str.upper().isin(["FUTSTK", "FUTIDX"])].copy()
-    stock = fut[fut["FinInstrmTp"].astype(str).str.upper() == "FUTSTK"]
+    # NSE UDiFF uses STF (Stock Futures) and IDF (Index Futures).
+    # Retain legacy labels too, in case NSE changes the export format.
+    instrument_types = df["FinInstrmTp"].astype(str).str.strip().str.upper()
+    print("   Instrument type values:", sorted(instrument_types.unique().tolist()))
+    fut = df[instrument_types.isin(["STF", "IDF", "FUTSTK", "FUTIDX"])].copy()
+    fut_types = fut["FinInstrmTp"].astype(str).str.strip().str.upper()
+    stock = fut[fut_types.isin(["STF", "FUTSTK"])].copy()
     print(f"4) Futures rows: {len(fut):,}; Stock Futures: {len(stock):,}")
     print("   Stock Futures symbols:", stock["TckrSymb"].nunique())
+    if stock.empty:
+        print("RESULT: FILE_DOWNLOADED_BUT_NO_STOCK_FUTURES_FOUND")
+        return 3
     print("   Sample:")
     cols = [c for c in ["TckrSymb", "XpryDt", "OpnPric", "HghPric", "LwPric", "ClsPric", "TtlTradgVol", "OpnIntrst"] if c in stock.columns]
     print(stock[cols].head(8).to_string(index=False))
@@ -95,7 +103,7 @@ def main() -> int:
         f"Stock futures rows: {len(stock)}\nUnique stock futures symbols: {stock['TckrSymb'].nunique()}\n",
         encoding="utf-8",
     )
-    print("RESULT: NSE_BHAVCOPY_DOWNLOAD_AND_PARSE_SUCCESS")
+    print("RESULT: NSE_BHAVCOPY_DOWNLOAD_AND_STOCK_FUTURES_PARSE_SUCCESS")
     print("Saved test CSVs to nse_bhavcopy_test_output/")
     return 0
 
